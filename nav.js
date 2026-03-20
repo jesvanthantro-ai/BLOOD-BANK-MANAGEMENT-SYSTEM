@@ -14,4 +14,4 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-function logout() { location.href = 'login.html'; }
+function logout() { location.href = 'index.html'; }
