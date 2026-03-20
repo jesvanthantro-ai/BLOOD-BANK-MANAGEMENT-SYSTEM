@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LifeFlow · Reports</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .report-header { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px; margin-bottom:20px; }
+  .report-title { font-family:'Bebas Neue'; font-size:30px; letter-spacing:2px; color:#FF4D6D; }
+  .report-meta  { font-size:12px; color:var(--muted); margin-top:4px; }
+  .filter-row   { display:flex; flex-wrap:wrap; gap:12px; margin-top:16px; align-items:center; }
+  .filter-row select, .filter-row input { background:var(--surface2); border:1px solid rgba(255,255,255,0.1); border-radius:6px; padding:8px 12px; color:var(--text); font-size:13px; outline:none; }
+  .leaderboard-row { display:flex; align-items:center; gap:12px; padding:11px 14px; background:var(--surface2); border-radius:8px; }
+  .rank { font-family:'Bebas Neue'; font-size:24px; width:28px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="sidebarMount"></div>
+  <div class="main">
+    <div class="topbar">
+      <div><div class="page-title">Reports</div><div class="page-subtitle">Analytics · Inventory · Fulfillment</div></div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" onclick="alert('Report exported as PDF!')">⬇ Export PDF</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="report-header">
+        <div class="report-title">Blood Bank Report</div>
+        <div class="report-meta">LifeFlow Management System &nbsp;·&nbsp; Generated: 20 March 2026</div>
+        <div class="filter-row">
+          <div><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">PERIOD</label>
+            <select><option>March 2026</option><option>February 2026</option><option>January 2026</option><option>Q1 2026</option></select></div>
+          <div><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">REPORT TYPE</label>
+            <select><option>All</option><option>Donations</option><option>Requests</option><option>Inventory</option></select></div>
+          <div><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">BLOOD GROUP</label>
+            <select><option>All Groups</option><option>A+</option><option>A−</option><option>B+</option><option>B−</option><option>AB+</option><option>AB−</option><option>O+</option><option>O−</option></select></div>
+          <div><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">HOSPITAL</label>
+            <select><option>All Hospitals</option><option>City General Hospital</option><option>Apollo Hospitals</option><option>MIOT International</option></select></div>
+          <button class="btn btn-outline btn-sm" style="margin-top:18px">Apply Filters</button>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="stat-card green"> <div class="stat-label">Donations This Month</div><div class="stat-value">94</div><div class="stat-unit">↑ 12% vs last month</div></div>
+        <div class="stat-card blue">  <div class="stat-label">Requests Fulfilled</div><div class="stat-value">71</div><div class="stat-unit">75.5% fulfillment rate</div></div>
+        <div class="stat-card">       <div class="stat-label">Units Expired</div><div class="stat-value">6</div><div class="stat-unit">↓ 3 vs last month</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Blood Group Summary — March 2026</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Group</th><th>Received</th><th>Dispatched</th><th>Expired</th><th>Stock</th></tr></thead>
+              <tbody>
+                <tr><td><span class="blood-badge">A+</span></td><td>32</td><td>28</td><td>1</td><td>142</td></tr>
+                <tr><td><span class="blood-badge">A−</span></td><td>8</td><td>6</td><td>0</td><td>38</td></tr>
+                <tr><td><span class="blood-badge">B+</span></td><td>28</td><td>22</td><td>1</td><td>186</td></tr>
+                <tr><td><span class="blood-badge">B−</span></td><td>5</td><td>3</td><td>0</td><td>24</td></tr>
+                <tr><td><span class="blood-badge">AB+</span></td><td>10</td><td>6</td><td>1</td><td>67</td></tr>
+                <tr><td><span class="blood-badge">AB−</span></td><td>3</td><td>2</td><td>0</td><td>19</td></tr>
+                <tr><td><span class="blood-badge">O+</span></td><td>36</td><td>30</td><td>2</td><td>359</td></tr>
+                <tr><td><span class="blood-badge" style="border:1px solid #FF4D6D">O−</span></td><td>4</td><td>8</td><td>1</td><td style="color:#FF4D6D;font-weight:700">12 ⚠</td></tr>
+                <tr style="font-weight:600;border-top:2px solid var(--border)"><td>TOTAL</td><td>126</td><td>105</td><td>6</td><td>847</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Top Donor Leaderboard</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div class="leaderboard-row"><div class="rank" style="color:var(--yellow)">1</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Ravi Kumar</div><div style="font-size:11px;color:var(--muted)">B+ · 7 total donations</div></div><span class="blood-badge">B+</span></div>
+            <div class="leaderboard-row"><div class="rank" style="color:var(--muted)">2</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Priya Nair</div><div style="font-size:11px;color:var(--muted)">O+ · 5 total donations</div></div><span class="blood-badge">O+</span></div>
+            <div class="leaderboard-row"><div class="rank" style="color:var(--muted)">3</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Kavitha S.</div><div style="font-size:11px;color:var(--muted)">O− · 4 total donations</div></div><span class="blood-badge">O−</span></div>
+            <div class="leaderboard-row"><div class="rank" style="color:var(--muted)">4</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Suresh M.</div><div style="font-size:11px;color:var(--muted)">B− · 4 total donations</div></div><span class="blood-badge">B−</span></div>
+            <div class="leaderboard-row"><div class="rank" style="color:var(--muted)">5</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Arun Sharma</div><div style="font-size:11px;color:var(--muted)">A+ · 3 total donations</div></div><span class="blood-badge">A+</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Hospital-wise Request Fulfillment — March 2026</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Hospital</th><th>Total Requests</th><th>Fulfilled</th><th>Pending</th><th>Rejected</th><th>Fulfillment %</th><th>Trend</th></tr></thead>
+            <tbody>
+              <tr><td>City General Hospital</td><td>34</td><td>28</td><td>3</td><td>3</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress" style="width:100px"><div class="progress-fill green" style="width:82%"></div></div>82%</div></td><td style="color:var(--green)">↑ +5%</td></tr>
+              <tr><td>Apollo Hospitals</td><td>28</td><td>24</td><td>4</td><td>0</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress" style="width:100px"><div class="progress-fill green" style="width:86%"></div></div>86%</div></td><td style="color:var(--green)">↑ +2%</td></tr>
+              <tr><td>MIOT International</td><td>19</td><td>15</td><td>4</td><td>0</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress" style="width:100px"><div class="progress-fill blue" style="width:79%"></div></div>79%</div></td><td style="color:var(--muted)">→ 0%</td></tr>
+              <tr><td>Fortis Malar Hospital</td><td>13</td><td>10</td><td>3</td><td>0</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress" style="width:100px"><div class="progress-fill blue" style="width:77%"></div></div>77%</div></td><td style="color:var(--red-light)">↓ -3%</td></tr>
+              <tr><td>Rajiv Gandhi Govt.</td><td>45</td><td>32</td><td>8</td><td>5</td><td><div style="display:flex;align-items:center;gap:8px"><div class="progress" style="width:100px"><div class="progress-fill" style="width:71%"></div></div>71%</div></td><td style="color:var(--green)">↑ +8%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">Recent Transactions Log</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Type</th><th>Blood Group</th><th>Units</th><th>Donor / Hospital</th><th>Technician</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>20 Mar 2026</td><td><span class="badge badge-green">Donation</span></td><td><span class="blood-badge">B+</span></td><td>1</td><td>Ravi Kumar</td><td>Anitha R.</td><td><span class="badge badge-green">Completed</span></td></tr>
+              <tr><td>20 Mar 2026</td><td><span class="badge badge-red">Dispatch</span></td><td><span class="blood-badge">O−</span></td><td>5</td><td>City Hospital</td><td>Dr. Karthik</td><td><span class="badge badge-yellow">Pending</span></td></tr>
+              <tr><td>19 Mar 2026</td><td><span class="badge badge-green">Donation</span></td><td><span class="blood-badge">A+</span></td><td>1</td><td>Arun Sharma</td><td>Mohan D.</td><td><span class="badge badge-green">Completed</span></td></tr>
+              <tr><td>19 Mar 2026</td><td><span class="badge badge-red">Dispatch</span></td><td><span class="blood-badge">B+</span></td><td>8</td><td>MIOT Hospital</td><td>Anitha R.</td><td><span class="badge badge-green">Completed</span></td></tr>
+              <tr><td>18 Mar 2026</td><td><span class="badge badge-muted">Expired</span></td><td><span class="blood-badge">A−</span></td><td>2</td><td>Blood Bank</td><td>—</td><td><span class="badge badge-red">Disposed</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="sidebar.js"></script><script src="nav.js"></script>
+<script>injectSidebar('reports');</script>
+</body>
+</html>

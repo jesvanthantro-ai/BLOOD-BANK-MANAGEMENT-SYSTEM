@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LifeFlow · Login</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { display:flex; align-items:center; justify-content:center; min-height:100vh; overflow:hidden; }
+  .bg { position:fixed; inset:0; background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(200,16,46,.15) 0%,transparent 70%); pointer-events:none; }
+  .bg::after { content:'LifeFlow'; position:absolute; font-family:'Bebas Neue',sans-serif; font-size:28vw; color:rgba(200,16,46,.03); top:50%; left:50%; transform:translate(-50%,-50%); white-space:nowrap; }
+  .card { position:relative; z-index:1; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:48px; width:420px; box-shadow:0 40px 80px rgba(0,0,0,.6); animation:slideUp .5s ease; }
+  .logo { display:flex; align-items:center; gap:12px; margin-bottom:30px; }
+  .logo .logo-icon { width:46px; height:46px; border-radius:10px; font-size:24px; }
+  .logo .logo-text { font-family:'Bebas Neue'; font-size:30px; letter-spacing:3px; }
+  h2 { font-size:22px; font-weight:600; margin-bottom:6px; }
+  p  { color:var(--muted); font-size:13px; margin-bottom:28px; }
+  .demo { margin-top:14px; text-align:center; font-size:12px; color:var(--muted); }
+  .links { margin-top:20px; display:flex; flex-direction:column; gap:6px; }
+  .links a { font-size:12px; color:var(--muted); text-align:center; text-decoration:none; }
+  .links a:hover { color:var(--red-light); }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="card">
+  <div class="logo">
+    <div class="logo-icon" style="background:var(--red);display:flex;align-items:center;justify-content:center;">🩸</div>
+    <div class="logo-text">LifeFlow</div>
+  </div>
+  <h2>Welcome Back</h2>
+  <p>Blood Bank Management System &nbsp;·&nbsp; Secure Login</p>
+
+  <div class="form-group">
+    <label>Username / Email</label>
+    <input id="user" type="text" value="admin@lifeflow.org" placeholder="admin@lifeflow.org">
+  </div>
+  <div class="form-group">
+    <label>Password</label>
+    <input id="pass" type="password" value="admin123" placeholder="••••••••">
+  </div>
+  <div class="form-group">
+    <label>Login As</label>
+    <select id="role">
+      <option value="admin">Administrator</option>
+      <option value="donor">Donor</option>
+      <option value="hospital">Hospital Staff</option>
+    </select>
+  </div>
+  <button class="btn btn-primary" style="width:100%;margin-top:4px" onclick="doLogin()">Sign In &nbsp;→</button>
+  <div class="demo">Demo: use any credentials shown above</div>
+
+  <div class="links">
+    <a href="dashboard.html">→ Go directly to Dashboard</a>
+    <a href="donors.html">→ Go directly to Donors</a>
+    <a href="hospitals.html">→ Go directly to Hospitals</a>
+  </div>
+</div>
+<script>
+function doLogin(){
+  const role = document.getElementById('role').value;
+  sessionStorage.setItem('role', role);
+  sessionStorage.setItem('user', document.getElementById('user').value);
+  location.href = 'dashboard.html';
+}
+</script>
+</body>
+</html>

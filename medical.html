@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LifeFlow · Medical Details</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <div id="sidebarMount"></div>
+  <div class="main">
+    <div class="topbar">
+      <div><div class="page-title">Medical Details</div><div class="page-subtitle">Donor Vitals · Screening · Donation History</div></div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" onclick="openModal('addMedModal')">+ Record Vitals</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">
+          Select Donor
+          <select id="donorSelect" onchange="loadDonor(this.value)" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 14px;color:var(--text);font-size:13px;outline:none">
+            <option value="Ravi Kumar">Ravi Kumar – B+</option>
+            <option value="Priya Nair">Priya Nair – O+</option>
+            <option value="Arun Sharma">Arun Sharma – A+</option>
+            <option value="Suresh M.">Suresh M. – B− (Not Eligible)</option>
+          </select>
+        </div>
+
+        <!-- VITALS -->
+        <div class="grid-3" id="vitalsGrid">
+          <div class="vital-card"><div class="vital-label">Blood Pressure</div><div class="vital-value" id="vBP">118/76</div><div class="vital-unit">mmHg</div><div class="vital-status"><span class="badge badge-green">✓ Normal (90–140/60–90)</span></div></div>
+          <div class="vital-card"><div class="vital-label">Hemoglobin</div><div class="vital-value" id="vHb">14.2</div><div class="vital-unit">g/dL</div><div class="vital-status"><span class="badge badge-green">✓ Eligible (≥12.5 g/dL)</span></div></div>
+          <div class="vital-card"><div class="vital-label">Pulse Rate</div><div class="vital-value" id="vPulse">72</div><div class="vital-unit">bpm</div><div class="vital-status"><span class="badge badge-green">✓ Normal (60–100 bpm)</span></div></div>
+          <div class="vital-card"><div class="vital-label">Body Weight</div><div class="vital-value" id="vWeight">68</div><div class="vital-unit">kg</div><div class="vital-status"><span class="badge badge-green">✓ Above 50 kg minimum</span></div></div>
+          <div class="vital-card"><div class="vital-label">Temperature</div><div class="vital-value" id="vTemp">98.6</div><div class="vital-unit">°F</div><div class="vital-status"><span class="badge badge-green">✓ Normal (97–99°F)</span></div></div>
+          <div class="vital-card" style="border:1px solid rgba(46,204,113,0.3)"><div class="vital-label">Donation Eligibility</div><div class="vital-value" id="vElig" style="color:var(--green)">ELIGIBLE</div><div class="vital-unit">Based on all vitals</div><div class="vital-status" id="vEligBadge"><span class="badge badge-green">✓ Cleared to Donate</span></div></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Medical History Screening</div>
+          <div style="display:flex;flex-direction:column;gap:8px" id="medHistory">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:13px"><span>Diabetes</span><span class="badge badge-green">No</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:13px"><span>Hypertension</span><span class="badge badge-green">No</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:13px"><span>HIV / AIDS</span><span class="badge badge-green">No</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:13px"><span>Hepatitis B / C</span><span class="badge badge-green">No</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:13px"><span>Recent Surgery (&lt;6 months)</span><span class="badge badge-green">No</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:13px"><span>Tattoo / Piercing (&lt;6 months)</span><span class="badge badge-green">No</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:13px"><span>Malaria (last 3 months)</span><span class="badge badge-green">No</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:13px"><span>Medication (last 72 hrs)</span><span class="badge badge-green">No</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Donation History</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Blood Group</th><th>Units</th><th>Given To</th><th>Technician</th></tr></thead>
+              <tbody id="donationHist">
+                <tr><td>20 Mar 2026</td><td><span class="blood-badge">B+</span></td><td>1</td><td>City Hospital</td><td>Anitha R.</td></tr>
+                <tr><td>15 Dec 2025</td><td><span class="blood-badge">B+</span></td><td>1</td><td>Blood Bank</td><td>Mohan D.</td></tr>
+                <tr><td>10 Sep 2025</td><td><span class="blood-badge">B+</span></td><td>1</td><td>Apollo Hospitals</td><td>Anitha R.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div style="margin-top:14px;padding:12px 14px;background:var(--surface2);border-radius:8px;font-size:12px;color:var(--muted)">
+            Total Donations: <span style="color:var(--text);font-weight:600">3</span> &nbsp;·&nbsp;
+            Next Eligible: <span style="color:var(--green);font-weight:600" id="nextElig">Now</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECORD VITALS MODAL -->
+<div class="modal-overlay" id="addMedModal">
+  <div class="modal">
+    <div class="modal-title">Record Donor Vitals <button class="modal-close" onclick="closeModal('addMedModal')">✕</button></div>
+    <div class="form-group"><label>Donor</label>
+      <select><option>Ravi Kumar – B+</option><option>Priya Nair – O+</option><option>Arun Sharma – A+</option><option>Suresh M. – B−</option></select>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Blood Pressure (mmHg)</label><input type="text" placeholder="120/80"></div>
+      <div class="form-group"><label>Hemoglobin (g/dL)</label><input type="number" step="0.1" placeholder="14.0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Pulse Rate (bpm)</label><input type="number" placeholder="72"></div>
+      <div class="form-group"><label>Weight (kg)</label><input type="number" placeholder="65"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Temperature (°F)</label><input type="number" step="0.1" placeholder="98.6"></div>
+      <div class="form-group"><label>Screened By</label><input type="text" placeholder="Dr. Karthik S."></div>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea rows="2" placeholder="Any remarks…" style="resize:vertical"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('addMedModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="alert('Vitals recorded!');closeModal('addMedModal')">Save Vitals</button>
+    </div>
+  </div>
+</div>
+
+<script src="sidebar.js"></script><script src="nav.js"></script>
+<script>
+injectSidebar('medical');
+
+const donors = {
+  'Ravi Kumar':  { bp:'118/76', hb:'14.2', pulse:'72', weight:'68', temp:'98.6', elig:true },
+  'Priya Nair':  { bp:'120/80', hb:'13.8', pulse:'76', weight:'55', temp:'98.4', elig:true },
+  'Arun Sharma': { bp:'115/75', hb:'15.1', pulse:'68', weight:'72', temp:'98.7', elig:true },
+  'Suresh M.':   { bp:'136/90', hb:'12.1', pulse:'88', weight:'82', temp:'99.1', elig:false },
+};
+
+// check URL param
+const params=new URLSearchParams(location.search);
+const pre=params.get('donor');
+if(pre && donors[pre]){ document.getElementById('donorSelect').value=pre; }
+
+function loadDonor(name){
+  const d=donors[name]; if(!d) return;
+  document.getElementById('vBP').textContent     = d.bp;
+  document.getElementById('vHb').textContent     = d.hb;
+  document.getElementById('vPulse').textContent  = d.pulse;
+  document.getElementById('vWeight').textContent = d.weight;
+  document.getElementById('vTemp').textContent   = d.temp;
+  const el=document.getElementById('vElig');
+  const eb=document.getElementById('vEligBadge');
+  const vc=document.querySelector('#vitalsGrid .vital-card:last-child');
+  if(d.elig){
+    el.textContent='ELIGIBLE'; el.style.color='var(--green)';
+    eb.innerHTML='<span class="badge badge-green">✓ Cleared to Donate</span>';
+    vc.style.borderColor='rgba(46,204,113,0.3)';
+  } else {
+    el.textContent='NOT ELIGIBLE'; el.style.color='var(--red-light)';
+    eb.innerHTML='<span class="badge badge-red">✗ Defer Donation</span>';
+    vc.style.borderColor='rgba(200,16,46,0.3)';
+  }
+}
+loadDonor(document.getElementById('donorSelect').value);
+</script>
+</body>
+</html>
