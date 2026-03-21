@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LifeFlow · Reports</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    .report-header{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px;margin-bottom:20px}
+    .report-title{font-family:'Bebas Neue';font-size:30px;letter-spacing:2px;color:var(--red-light)}
+    .report-meta{font-size:12px;color:var(--muted);margin-top:4px}
+    .filter-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;align-items:flex-end}
+    .filter-group{display:flex;flex-direction:column;gap:4px}
+    .filter-group label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+    .filter-group select{background:var(--surface2);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:8px 12px;color:var(--text);font-size:13px;outline:none}
+    .leaderboard-row{display:flex;align-items:center;gap:12px;padding:11px 14px;background:var(--surface2);border-radius:8px}
+    .rank{font-family:'Bebas Neue';font-size:24px;width:28px;flex-shrink:0}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div id="sidebarMount"></div>
+  <div class="main">
+    <div class="topbar">
+      <div><div class="page-title">Reports</div><div class="page-subtitle">Live Analytics from Firebase Firestore</div></div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" onclick="window.print()">⬇ Print / Export</button>
+      </div>
+    </div>
+    <div class="content">
+
+      <div class="report-header">
+        <div class="report-title">Blood Bank Report</div>
+        <div class="report-meta">LifeFlow · Firebase · <span id="reportDate"></span></div>
+        <div class="filter-row">
+          <div class="filter-group">
+            <label>Blood Group</label>
+            <select id="fGroup" onchange="applyFilter()">
+              <option value="">All Groups</option>
+              <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+              <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Request Status</label>
+            <select id="fStatus" onchange="applyFilter()">
+              <option value="">All</option>
+              <option>Pending</option><option>Fulfilled</option><option>Rejected</option>
+            </select>
+          </div>
+          <button class="btn btn-outline btn-sm" style="align-self:flex-end" onclick="loadAll()">🔄 Refresh</button>
+        </div>
+      </div>
+
+      <!-- SUMMARY STATS -->
+      <div class="grid-3" style="margin-bottom:16px">
+        <div class="stat-card green">  <div class="stat-label">Total Donations</div>    <div class="stat-value" id="rDon"><div class="spinner"></div></div></div>
+        <div class="stat-card blue">   <div class="stat-label">Fulfilled Requests</div> <div class="stat-value" id="rFul"><div class="spinner"></div></div></div>
+        <div class="stat-card">        <div class="stat-label">Total Blood Units</div>  <div class="stat-value" id="rUnits"><div class="spinner"></div></div></div>
+      </div>
+
+      <div class="grid-2">
+        <!-- INVENTORY TABLE -->
+        <div class="card">
+          <div class="card-title">Current Inventory by Blood Group</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Blood Group</th><th>Units</th><th>Expiry</th><th>Level</th></tr></thead>
+              <tbody id="invTable"><tr><td colspan="4" style="text-align:center;padding:20px;color:var(--muted)"><div class="spinner"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TOP DONORS -->
+        <div class="card">
+          <div class="card-title">Top Donors Leaderboard</div>
+          <div id="leaderboard" style="display:flex;flex-direction:column;gap:8px">
+            <div style="text-align:center;padding:20px;color:var(--muted)"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REQUESTS TABLE -->
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">Blood Requests Log <span id="reqCount" style="font-size:12px;color:var(--muted)"></span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Hospital</th><th>Blood Group</th><th>Units</th><th>Priority</th><th>Date</th><th>Status</th></tr></thead>
+            <tbody id="reqTable"><tr><td colspan="6" style="text-align:center;padding:20px;color:var(--muted)"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { db, auth } from './assets/js/firebase-config.js';
+  import { injectSidebar } from './assets/js/sidebar.js';
+  import { collection, getDocs, query, orderBy, onSnapshot }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  onAuthStateChanged(auth, u => { if(!u) location.href='login.html'; });
+  window.doLogout = () => import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js")
+    .then(({signOut})=>signOut(auth).then(()=>location.href='login.html'));
+  injectSidebar('reports');
+  document.getElementById('reportDate').textContent = new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'long',year:'numeric'});
+
+  let allRequests = [], allDonations = [], allDonors = [];
+
+  window.loadAll = async () => {
+    // Inventory (real-time)
+    onSnapshot(collection(db,'inventory'), snap => {
+      let total = 0;
+      const rows = [];
+      snap.forEach(d => {
+        const v = d.data(); total += v.units||0;
+        const pct = Math.min(100, Math.round((v.units||0)/200*100));
+        const low = (v.units||0) < 20;
+        rows.push(`<tr>
+          <td><span class="blood-badge"${low?' style="border:1px solid var(--red-light)"':''}>${d.id}</span></td>
+          <td ${low?'style="color:var(--red-light);font-weight:700"':''}>${v.units||0}${low?' ⚠':''}</td>
+          <td>${v.expiry||'—'}</td>
+          <td><div class="progress" style="width:100px"><div class="progress-fill${low?' ':'  green '}" style="width:${pct}%;background:${low?'var(--red)':'var(--green)'}"></div></div></td>
+        </tr>`);
+      });
+      document.getElementById('invTable').innerHTML = rows.join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px">No inventory data</td></tr>';
+      document.getElementById('rUnits').textContent = total;
+    });
+
+    // Donations
+    const dSnap = await getDocs(collection(db,'donations'));
+    allDonations = dSnap.docs.map(d=>({id:d.id,...d.data()}));
+    document.getElementById('rDon').textContent = allDonations.length;
+
+    // Donors for leaderboard
+    const donSnap = await getDocs(collection(db,'donors'));
+    allDonors = donSnap.docs.map(d=>({id:d.id,...d.data()}));
+    buildLeaderboard();
+
+    // Requests (real-time)
+    onSnapshot(query(collection(db,'blood_requests'), orderBy('requested_at','desc')), snap => {
+      allRequests = snap.docs.map(d=>({id:d.id,...d.data()}));
+      document.getElementById('rFul').textContent = allRequests.filter(r=>r.status==='Fulfilled').length;
+      applyFilter();
+    });
+  };
+
+  window.applyFilter = () => {
+    const grp    = document.getElementById('fGroup').value;
+    const status = document.getElementById('fStatus').value;
+    const filtered = allRequests.filter(r =>
+      (!grp    || r.blood_group === grp) &&
+      (!status || r.status      === status)
+    );
+    document.getElementById('reqCount').textContent = `(${filtered.length} records)`;
+    const pCls={Critical:'badge-red',High:'badge-yellow',Normal:'badge-blue'};
+    const sCls={Pending:'badge-yellow',Fulfilled:'badge-green',Rejected:'badge-red'};
+    document.getElementById('reqTable').innerHTML = filtered.length === 0
+      ? '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">No records match filter</td></tr>'
+      : filtered.map(r => {
+          const dt = r.requested_at?.toDate ? r.requested_at.toDate().toLocaleDateString('en-IN') : '—';
+          return `<tr>
+            <td>${r.hospital_name||'—'}</td>
+            <td><span class="blood-badge">${r.blood_group}</span></td>
+            <td>${r.units_required}</td>
+            <td><span class="badge ${pCls[r.priority]||'badge-blue'}">${r.priority}</span></td>
+            <td>${dt}</td>
+            <td><span class="badge ${sCls[r.status]||'badge-muted'}">${r.status}</span></td>
+          </tr>`;
+        }).join('');
+  };
+
+  function buildLeaderboard() {
+    // Count donations per donor
+    const counts = {};
+    allDonations.forEach(d => { counts[d.donor_id] = (counts[d.donor_id]||0) + 1; });
+    const sorted = allDonors
+      .map(d => ({ ...d, count: counts[d.id]||0 }))
+      .sort((a,b) => b.count - a.count)
+      .slice(0,5);
+
+    const rankColors = ['var(--yellow)','#C0C0C0','#CD7F32','var(--muted)','var(--muted)'];
+    document.getElementById('leaderboard').innerHTML = sorted.length === 0
+      ? '<div style="text-align:center;color:var(--muted);padding:20px">No donor data yet</div>'
+      : sorted.map((d,i) => `
+        <div class="leaderboard-row">
+          <div class="rank" style="color:${rankColors[i]}">${i+1}</div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:600">${d.name}</div>
+            <div style="font-size:11px;color:var(--muted)">${d.blood_group} · ${d.count} donation${d.count!==1?'s':''}</div>
+          </div>
+          <span class="blood-badge">${d.blood_group}</span>
+        </div>`).join('');
+  }
+
+  loadAll();
+</script>
+</body>
+</html>

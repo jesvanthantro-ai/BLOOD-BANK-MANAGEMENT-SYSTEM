@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LifeFlow · Hospitals</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div class="app">
+  <div id="sidebarMount"></div>
+  <div class="main">
+    <div class="topbar">
+      <div><div class="page-title">Hospitals</div><div class="page-subtitle">Partner Hospitals &amp; Blood Requests — Firebase</div></div>
+      <div class="topbar-actions">
+        <button class="btn btn-outline btn-sm" onclick="openModal('reqModal')">+ Blood Request</button>
+        <button class="btn btn-primary btn-sm" onclick="openModal('hospModal')">+ Add Hospital</button>
+      </div>
+    </div>
+    <div class="content">
+      <div class="grid-3" style="margin-bottom:20px">
+        <div class="stat-card blue">  <div class="stat-label">Partner Hospitals</div><div class="stat-value" id="cHosp"><div class="spinner"></div></div></div>
+        <div class="stat-card">       <div class="stat-label">Pending Requests</div><div class="stat-value" id="cPend"><div class="spinner"></div></div></div>
+        <div class="stat-card green"> <div class="stat-label">Fulfilled Requests</div><div class="stat-value" id="cFul"><div class="spinner"></div></div></div>
+      </div>
+
+      <!-- HOSPITALS TABLE -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">Hospital Directory</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>District</th><th>Phone</th><th>Contact</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="hospBody"><tr><td colspan="6" style="text-align:center;padding:30px;color:var(--muted)"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- REQUESTS LOG -->
+      <div class="card">
+        <div class="card-title">Blood Requests Log</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Hospital</th><th>Blood</th><th>Units</th><th>Priority</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="reqBody"><tr><td colspan="7" style="text-align:center;padding:30px;color:var(--muted)"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD HOSPITAL MODAL -->
+<div class="modal-overlay" id="hospModal">
+  <div class="modal">
+    <div class="modal-title">Add Partner Hospital <button class="modal-close" onclick="closeModal('hospModal')">✕</button></div>
+    <div class="form-group"><label>Hospital Name *</label><input id="hName" type="text" placeholder="Hospital Name"></div>
+    <div class="form-row">
+      <div class="form-group"><label>District</label><input id="hDist"  type="text" placeholder="Chennai Central"></div>
+      <div class="form-group"><label>Phone</label>   <input id="hPhone" type="text" placeholder="044-XXXX-XXXX"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Contact Person</label><input id="hContact" type="text"  placeholder="Dr. Name"></div>
+      <div class="form-group"><label>Email</label>          <input id="hEmail"   type="email" placeholder="hospital@email.com"></div>
+    </div>
+    <div class="form-group"><label>Address</label><input id="hAddr" type="text" placeholder="Full address"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('hospModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addHospital()">Add Hospital</button>
+    </div>
+  </div>
+</div>
+
+<!-- BLOOD REQUEST MODAL -->
+<div class="modal-overlay" id="reqModal">
+  <div class="modal">
+    <div class="modal-title">New Blood Request <button class="modal-close" onclick="closeModal('reqModal')">✕</button></div>
+    <div class="form-group"><label>Hospital Name *</label><input id="rHosp" type="text" placeholder="Hospital name" list="hospList">
+      <datalist id="hospList"></datalist>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Blood Group *</label>
+        <select id="rBlood"><option value="">Select</option>
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Units Required</label><input id="rUnits" type="number" placeholder="5"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Priority</label>
+        <select id="rPrio"><option>Normal</option><option>High</option><option>Critical</option></select>
+      </div>
+      <div class="form-group"><label>Required By</label><input id="rDate" type="date"></div>
+    </div>
+    <div class="form-group"><label>Remarks</label><input id="rRemarks" type="text" placeholder="Patient / ward / purpose"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('reqModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addRequest()">Submit Request</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { db, auth } from './assets/js/firebase-config.js';
+  import { injectSidebar } from './assets/js/sidebar.js';
+  import { collection, addDoc, getDocs, onSnapshot, query, orderBy, doc, updateDoc }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  onAuthStateChanged(auth, u => { if (!u) location.href='login.html'; });
+  window.doLogout = () => import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js")
+    .then(({signOut})=>signOut(auth).then(()=>location.href='login.html'));
+  injectSidebar('hospitals');
+
+  // ── Load Hospitals ─────────────────────────────────
+  onSnapshot(collection(db,'hospitals'), snap => {
+    document.getElementById('cHosp').textContent = snap.size;
+    const hospList = document.getElementById('hospList');
+    if (snap.empty) {
+      document.getElementById('hospBody').innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">No hospitals yet</td></tr>';
+      return;
+    }
+    document.getElementById('hospBody').innerHTML = snap.docs.map(d => {
+      const h = d.data();
+      hospList.innerHTML += `<option value="${h.name}">`;
+      return `<tr>
+        <td>${h.name}</td><td>${h.district||'—'}</td><td>${h.phone||'—'}</td>
+        <td>${h.contact_person||'—'}</td>
+        <td><span class="badge badge-green">${h.status||'Active'}</span></td>
+        <td><button class="btn btn-outline btn-sm" onclick="prefillRequest('${h.name}')">Request Blood</button></td>
+      </tr>`;
+    }).join('');
+  });
+
+  // ── Load Requests ──────────────────────────────────
+  onSnapshot(query(collection(db,'blood_requests'), orderBy('requested_at','desc')), snap => {
+    document.getElementById('cPend').textContent = snap.docs.filter(d=>d.data().status==='Pending').length;
+    document.getElementById('cFul').textContent  = snap.docs.filter(d=>d.data().status==='Fulfilled').length;
+    if (snap.empty) {
+      document.getElementById('reqBody').innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">No requests yet</td></tr>';
+      return;
+    }
+    const pCls = { Critical:'badge-red', High:'badge-yellow', Normal:'badge-blue' };
+    const sCls = { Pending:'badge-yellow', Fulfilled:'badge-green', Rejected:'badge-red' };
+    document.getElementById('reqBody').innerHTML = snap.docs.map(d => {
+      const r = d.data();
+      const dt = r.requested_at?.toDate ? r.requested_at.toDate().toLocaleDateString('en-IN') : '—';
+      const action = r.status==='Pending'
+        ? `<button class="btn btn-green btn-sm" onclick="fulfilReq('${d.id}')">Fulfil</button>`
+        : '—';
+      return `<tr>
+        <td>${r.hospital_name}</td>
+        <td><span class="blood-badge">${r.blood_group}</span></td>
+        <td>${r.units_required}</td>
+        <td><span class="badge ${pCls[r.priority]||'badge-blue'}">${r.priority}</span></td>
+        <td>${dt}</td>
+        <td><span class="badge ${sCls[r.status]||'badge-muted'}">${r.status}</span></td>
+        <td>${action}</td>
+      </tr>`;
+    }).join('');
+  });
+
+  window.addHospital = async () => {
+    const name = document.getElementById('hName').value.trim();
+    if (!name) { showToast('Hospital name is required','error'); return; }
+    await addDoc(collection(db,'hospitals'), {
+      name, district: document.getElementById('hDist').value,
+      phone: document.getElementById('hPhone').value,
+      contact_person: document.getElementById('hContact').value,
+      email: document.getElementById('hEmail').value,
+      address: document.getElementById('hAddr').value,
+      status:'Active', created_at: new Date()
+    });
+    closeModal('hospModal');
+    showToast('Hospital added!');
+  };
+
+  window.addRequest = async () => {
+    const hosp  = document.getElementById('rHosp').value.trim();
+    const blood = document.getElementById('rBlood').value;
+    if (!hosp || !blood) { showToast('Hospital and blood group required','error'); return; }
+    await addDoc(collection(db,'blood_requests'), {
+      hospital_name: hosp, blood_group: blood,
+      units_required: parseInt(document.getElementById('rUnits').value)||1,
+      priority: document.getElementById('rPrio').value,
+      required_by: document.getElementById('rDate').value,
+      remarks: document.getElementById('rRemarks').value,
+      status:'Pending', requested_at: new Date()
+    });
+    closeModal('reqModal');
+    showToast('Blood request submitted!');
+  };
+
+  window.fulfilReq = async (id) => {
+    await updateDoc(doc(db,'blood_requests',id), { status:'Fulfilled' });
+    showToast('Request fulfilled!');
+  };
+
+  window.prefillRequest = (name) => {
+    document.getElementById('rHosp').value = name;
+    openModal('reqModal');
+  };
+
+  function showToast(msg,type='success'){
+    const c=type==='success'?{bg:'rgba(46,204,113,.15)',b:'rgba(46,204,113,.4)',color:'#2ECC71'}:{bg:'rgba(200,16,46,.15)',b:'rgba(200,16,46,.4)',color:'#FF4D6D'};
+    const t=document.createElement('div');
+    t.style.cssText=`position:fixed;bottom:24px;right:24px;z-index:9999;padding:13px 20px;border-radius:8px;font-size:13px;font-weight:600;background:${c.bg};border:1px solid ${c.b};color:${c.color};font-family:'DM Sans',sans-serif;`;
+    t.textContent=(type==='success'?'✓ ':'✕ ')+msg;document.body.appendChild(t);
+    setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .4s';setTimeout(()=>t.remove(),400);},3000);
+  }
+  window.openModal = id => document.getElementById(id)?.classList.add('open');
+  window.closeModal= id => document.getElementById(id)?.classList.remove('open');
+  document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+</script>
+</body>
+</html>
