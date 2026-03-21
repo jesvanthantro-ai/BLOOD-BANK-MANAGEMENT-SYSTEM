@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LifeFlow · Dashboard</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div class="app">
+  <div id="sidebarMount"></div>
+  <div class="main">
+    <div class="topbar">
+      <div><div class="page-title">Dashboard</div><div class="page-subtitle">Live data from Firebase Firestore</div></div>
+      <div class="topbar-actions">
+        <a href="hospitals.html" class="btn btn-outline btn-sm">+ Blood Request</a>
+        <a href="donors.html"    class="btn btn-primary btn-sm">+ Add Donor</a>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- ALERTS -->
+      <div id="alertsBox"></div>
+
+      <!-- STATS -->
+      <div class="stats-grid">
+        <div class="stat-card">         <div class="stat-icon">🩸</div><div class="stat-label">Total Blood Units</div><div class="stat-value" id="statUnits"><div class="spinner"></div></div><div class="stat-unit">Units available</div></div>
+        <div class="stat-card green">   <div class="stat-icon">🧑‍🤝‍🧑</div><div class="stat-label">Active Donors</div><div class="stat-value" id="statDonors"><div class="spinner"></div></div><div class="stat-unit">Registered donors</div></div>
+        <div class="stat-card blue">    <div class="stat-icon">🏥</div><div class="stat-label">Partner Hospitals</div><div class="stat-value" id="statHospitals"><div class="spinner"></div></div><div class="stat-unit">Active hospitals</div></div>
+        <div class="stat-card yellow">  <div class="stat-icon">📦</div><div class="stat-label">Pending Requests</div><div class="stat-value" id="statPending"><div class="spinner"></div></div><div class="stat-unit">Awaiting approval</div></div>
+      </div>
+
+      <div class="grid-2">
+        <!-- BLOOD INVENTORY -->
+        <div class="card">
+          <div class="card-title">Blood Group Inventory <span id="invUpdated" style="font-size:11px;color:var(--muted)">Live</span></div>
+          <div class="blood-grid" id="bloodGrid">
+            <div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--muted)"><div class="spinner"></div></div>
+          </div>
+        </div>
+
+        <!-- RECENT DONATIONS -->
+        <div class="card">
+          <div class="card-title">Recent Donations</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Donor</th><th>Blood</th><th>Units</th><th>Date</th></tr></thead>
+              <tbody id="recentDonations"><tr><td colspan="4" style="text-align:center;padding:20px;color:var(--muted)"><div class="spinner"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PENDING REQUESTS -->
+      <div class="card">
+        <div class="card-title">Pending Hospital Requests</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Hospital</th><th>Blood</th><th>Units</th><th>Priority</th><th>Action</th></tr></thead>
+            <tbody id="pendingReqs"><tr><td colspan="5" style="text-align:center;padding:20px;color:var(--muted)"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { db, auth } from './assets/js/firebase-config.js';
+  import { injectSidebar } from './assets/js/sidebar.js';
+  import { collection, getDocs, doc, updateDoc, query, where, orderBy, limit, onSnapshot }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+  import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+  // ── Auth guard ──────────────────────────────────────
+  onAuthStateChanged(auth, user => {
+    if (!user) { window.location.href = 'login.html'; return; }
+    loadDashboard();
+  });
+
+  window.doLogout = () => {
+    import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js")
+      .then(({ signOut }) => signOut(auth).then(() => location.href='login.html'));
+  };
+
+  injectSidebar('dashboard');
+
+  async function loadDashboard() {
+    // ── Blood Inventory (real-time listener) ──────────
+    onSnapshot(collection(db, 'inventory'), snap => {
+      let total = 0;
+      const groups = {};
+      snap.forEach(d => { groups[d.id] = d.data().units; total += d.data().units; });
+      document.getElementById('statUnits').textContent = total;
+
+      // Build grid
+      const order = ['A+','A-','B+','B-','AB+','AB-','O+','O-'];
+      const max   = Math.max(...Object.values(groups), 1);
+      document.getElementById('bloodGrid').innerHTML = order.map(g => {
+        const u   = groups[g] ?? 0;
+        const pct = Math.round(u/max*100);
+        const low = u < 20;
+        return `<div class="blood-cell">
+          <div class="blood-type" ${low?'style="color:#FF6B6B"':''}>${g}</div>
+          <div class="blood-units" ${low?'style="color:var(--red-light)"':''}>${u} units${low?' ⚠':''}</div>
+          <div class="blood-bar"><div class="blood-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+
+      // Alerts
+      const lowItems = order.filter(g => (groups[g]??0) < 20);
+      document.getElementById('alertsBox').innerHTML = lowItems.map(g =>
+        `<div class="alert alert-critical">⚠ Critical: ${g} blood stock is low (${groups[g]??0} units remaining)</div>`
+      ).join('');
+    });
+
+    // ── Donors count ─────────────────────────────────
+    const donorsSnap = await getDocs(collection(db, 'donors'));
+    document.getElementById('statDonors').textContent = donorsSnap.size;
+
+    // ── Hospitals count ──────────────────────────────
+    const hospSnap = await getDocs(collection(db, 'hospitals'));
+    document.getElementById('statHospitals').textContent = hospSnap.size;
+
+    // ── Pending requests (real-time) ─────────────────
+    onSnapshot(query(collection(db,'blood_requests'), where('status','==','Pending')), snap => {
+      document.getElementById('statPending').textContent = snap.size;
+
+      if (snap.empty) {
+        document.getElementById('pendingReqs').innerHTML =
+          '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">No pending requests 🎉</td></tr>';
+        return;
+      }
+
+      const prioOrder = { Critical:0, High:1, Normal:2 };
+      const rows = [];
+      snap.forEach(d => rows.push({ id:d.id, ...d.data() }));
+      rows.sort((a,b) => (prioOrder[a.priority]??9) - (prioOrder[b.priority]??9));
+
+      const cls = { Critical:'badge-red', High:'badge-yellow', Normal:'badge-blue' };
+      document.getElementById('pendingReqs').innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.hospital_name || '—'}</td>
+          <td><span class="blood-badge">${r.blood_group}</span></td>
+          <td>${r.units_required}</td>
+          <td><span class="badge ${cls[r.priority]||'badge-blue'}">${r.priority}</span></td>
+          <td><button class="btn btn-green btn-sm" onclick="approveRequest('${r.id}')">Approve</button></td>
+        </tr>`).join('');
+    });
+
+    // ── Recent donations ─────────────────────────────
+    try {
+      const q   = query(collection(db,'donations'), orderBy('donated_at','desc'), limit(5));
+      const snap= await getDocs(q);
+      if (snap.empty) {
+        document.getElementById('recentDonations').innerHTML =
+          '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px">No donations yet</td></tr>';
+      } else {
+        document.getElementById('recentDonations').innerHTML = snap.docs.map(d => {
+          const v = d.data();
+          const dt = v.donated_at?.toDate ? v.donated_at.toDate().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}) : '—';
+          return `<tr>
+            <td>${v.donor_name||'—'}</td>
+            <td><span class="blood-badge">${v.blood_group}</span></td>
+            <td>${v.units}</td>
+            <td>${dt}</td>
+          </tr>`;
+        }).join('');
+      }
+    } catch(e) {
+      document.getElementById('recentDonations').innerHTML =
+        '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px">No donations yet</td></tr>';
+    }
+  }
+
+  window.approveRequest = async (id) => {
+    await updateDoc(doc(db,'blood_requests',id), { status:'Fulfilled' });
+    showToast('Request approved!');
+  };
+
+  // Helpers
+  function showToast(msg,type='success'){
+    const t=document.createElement('div');
+    t.style.cssText=`position:fixed;bottom:24px;right:24px;z-index:9999;padding:13px 20px;border-radius:8px;font-size:13px;font-weight:600;background:rgba(46,204,113,.15);border:1px solid rgba(46,204,113,.4);color:#2ECC71;animation:slideUp .3s ease;font-family:'DM Sans',sans-serif;`;
+    t.textContent='✓ '+msg; document.body.appendChild(t);
+    setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .4s';setTimeout(()=>t.remove(),400);},3000);
+  }
+</script>
+</body>
+</html>
