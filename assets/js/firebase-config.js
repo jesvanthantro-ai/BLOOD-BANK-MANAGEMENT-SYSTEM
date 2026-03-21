@@ -1,28 +1,21 @@
-// ═══════════════════════════════════════
-//  assets/js/firebase-config.js
-//  🔥 Firebase Configuration
-//  Replace the config below with YOUR
-//  Firebase project credentials
-// ═══════════════════════════════════════
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getFirestore }  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { getAuth }       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-
-// ── REPLACE THIS WITH YOUR FIREBASE CONFIG ──
-// Go to: Firebase Console → Project Settings → Your Apps → SDK setup
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey:            "YOUR_API_KEY",
-  authDomain:        "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId:         "YOUR_PROJECT_ID",
-  storageBucket:     "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId:             "YOUR_APP_ID"
+  apiKey: "AIzaSyBwX__yMODpf-O82kk_SzE8CoIFfdYK1NI",
+  authDomain: "blood-bank-managment-sys-ca650.firebaseapp.com",
+  projectId: "blood-bank-managment-sys-ca650",
+  storageBucket: "blood-bank-managment-sys-ca650.firebasestorage.app",
+  messagingSenderId: "975490082460",
+  appId: "1:975490082460:web:5634fb9fd682dc8c1cef59",
+  measurementId: "G-260GQ9KRXM"
 };
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
-
-// Export services
-export const db   = getFirestore(app);
-export const auth = getAuth(app);
+const analytics = getAnalytics(app)
